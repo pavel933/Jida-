@@ -1,0 +1,1399 @@
+<!DOCTYPE html>
+<html lang="ru" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Джида: сквозь время и степи — Интерактивный краеведческий гид</title>
+    <!-- Подключение Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Шрифты Google Fonts: Playfair Display для заголовков и Inter для основного текста -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        pine: {
+                            950: '#0b1114',
+                            900: '#0f171a',
+                            800: '#142024',
+                            700: '#1d2e34',
+                        },
+                        steppe: {
+                            gold: '#d4a359',
+                            light: '#e5b869',
+                            cream: '#f7f4ee',
+                            sand: '#ede7db',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Базовые настройки и скроллбар */
+        :root {
+            --bg-dark: #0f171a;
+            --bg-card-dark: #142024;
+            --accent-gold: #d4a359;
+            --accent-gold-hover: #e5b869;
+            --bg-cream: #f7f4ee;
+        }
+
+        body {
+            background-color: #0f171a;
+            color: #f7f4ee;
+            overflow-x: hidden;
+        }
+
+        /* Светлая тема при переключении */
+        body.light-theme {
+            background-color: #f7f4ee;
+            color: #142024;
+        }
+
+        /* Прогресс-бар чтения в самом верху */
+        #scroll-progress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #d4a359, #f0cf8e, #d4a359);
+            width: 0%;
+            z-index: 100;
+            transition: width 0.1s ease-out;
+        }
+
+        /* Анимации появления при скролле (Reveal) */
+        .reveal {
+            opacity: 0;
+            transform: translateY(32px);
+            transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .reveal-delay-1 { transition-delay: 0.12s; }
+        .reveal-delay-2 { transition-delay: 0.24s; }
+        .reveal-delay-3 { transition-delay: 0.36s; }
+
+        /* Пульсация маркеров на карте */
+        @keyframes markerPulse {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.85;
+            }
+            70% {
+                transform: scale(2.1);
+                opacity: 0;
+            }
+            100% {
+                transform: scale(2.1);
+                opacity: 0;
+            }
+        }
+
+        .marker-pulse-ring {
+            transform-origin: center;
+            transform-box: fill-box;
+            animation: markerPulse 2.2s infinite cubic-bezier(0.24, 0, 0.38, 1);
+        }
+
+        /* Слайдер "Было / Стало" */
+        .compare-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            min-height: 290px;
+            max-height: 540px;
+            overflow: hidden;
+            user-select: none;
+            touch-action: pan-y;
+        }
+
+        .compare-layer {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .compare-before {
+            clip-path: inset(0 50% 0 0);
+        }
+
+        .compare-divider {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 3px;
+            background: #e5b869;
+            box-shadow: 0 0 18px rgba(0, 0, 0, 0.65);
+            transform: translateX(-50%);
+            cursor: ew-resize;
+            z-index: 20;
+        }
+
+        .compare-handle {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 48px;
+            height: 48px;
+            border-radius: 9999px;
+            background: #142024;
+            border: 2px solid #e5b869;
+            color: #e5b869;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+            transition: transform 0.2s ease, background-color 0.2s ease;
+        }
+
+        .compare-divider:hover .compare-handle,
+        .compare-divider.dragging .compare-handle {
+            transform: translate(-50%, -50%) scale(1.1);
+            background: #d4a359;
+            color: #0f171a;
+        }
+
+        /* Лёгкая зернистость для ретро-сцен */
+        .sepia-grade {
+            filter: sepia(0.45) contrast(1.06) brightness(0.95);
+        }
+
+        /* Стеклянная шапка */
+        .glass-header {
+            background: rgba(15, 23, 26, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-bottom: 1px solid rgba(212, 163, 89, 0.18);
+        }
+
+        body.light-theme .glass-header {
+            background: rgba(247, 244, 238, 0.88);
+            border-bottom: 1px solid rgba(20, 32, 36, 0.12);
+        }
+
+        /* Кастомный скроллбар */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f171a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #2b3d44;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #d4a359;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-steppe-gold selection:text-pine-900">
+
+    <!-- Индикатор прогресса чтения -->
+    <div id="scroll-progress"></div>
+
+    <!-- ЛИПКАЯ НАВИГАЦИЯ -->
+    <header class="glass-header fixed top-0 left-0 right-0 z-50 transition-colors duration-300">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
+            <!-- Логотип -->
+            <a href="#top" class="flex items-center gap-3 group">
+                <div class="w-9 h-9 rounded-xl bg-steppe-gold/15 border border-steppe-gold/40 flex items-center justify-center text-steppe-gold group-hover:bg-steppe-gold group-hover:text-pine-900 transition">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                        <path d="M3 17l5-6 4 4 5-8 4 10H3z" stroke-linejoin="round"/>
+                        <circle cx="17.5" cy="5.5" r="1.5" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <span class="font-serif font-bold tracking-wider text-sm sm:text-base block leading-none text-steppe-gold">ДЖИДА • БУРЯТИЯ</span>
+                    <span class="text-[11px] opacity-65 tracking-widest uppercase">Краеведческий атлас</span>
+                </div>
+            </a>
+
+            <!-- Навигация (Десктоп) -->
+            <nav class="hidden md:flex items-center gap-8 text-sm font-medium">
+                <a href="#history" class="opacity-80 hover:opacity-100 hover:text-steppe-gold transition">История</a>
+                <a href="#map-section" class="opacity-80 hover:opacity-100 hover:text-steppe-gold transition">Карта точек</a>
+                <a href="#before-after" class="opacity-80 hover:opacity-100 hover:text-steppe-gold transition">Было / Стало</a>
+                <a href="#routes" class="opacity-80 hover:opacity-100 hover:text-steppe-gold transition">Маршруты</a>
+            </nav>
+
+            <!-- Кнопки действий -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button id="theme-toggle" onclick="toggleTheme()" title="Переключить тему оформления"
+                    class="p-2.5 rounded-xl border border-steppe-gold/30 hover:border-steppe-gold text-steppe-gold transition cursor-pointer"
+                    aria-label="Переключить тему">
+                    <span id="theme-icon" class="text-sm">☀️</span>
+                </button>
+                <a href="#routes" class="hidden sm:inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-steppe-gold text-pine-900 font-semibold text-xs sm:text-sm hover:bg-steppe-light transition shadow-lg shadow-steppe-gold/10">
+                    <span>В портфолио</span>
+                    <span>↗</span>
+                </a>
+                <!-- Кнопка мобильного меню -->
+                <button id="mobile-menu-btn" onclick="toggleMobileMenu()" class="md:hidden p-2.5 rounded-xl border border-steppe-gold/30 text-steppe-gold" aria-label="Меню">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Мобильное выпадающее меню -->
+        <div id="mobile-menu" class="hidden md:hidden px-4 pb-4 pt-2 border-t border-steppe-gold/15 space-y-2 text-sm">
+            <a href="#history" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-steppe-gold/10">История и факты</a>
+            <a href="#map-section" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-steppe-gold/10">Карта точек</a>
+            <a href="#before-after" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-steppe-gold/10">Было / Стало</a>
+            <a href="#routes" onclick="toggleMobileMenu()" class="block py-2 px-3 rounded-lg hover:bg-steppe-gold/10">Маршруты по селу</a>
+        </div>
+    </header>
+
+    <!-- HERO-СЕКЦИЯ (ПЕРВЫЙ ЭКРАН) -->
+    <section id="top" class="relative min-h-screen flex flex-col justify-center pt-24 pb-16 overflow-hidden bg-pine-900 text-steppe-cream">
+        <!-- Художественный SVG-фон степных сопок, долины реки Джида и силуэта МиГ-17 с параллаксом -->
+        <div id="hero-parallax" class="absolute inset-0 pointer-events-none">
+            <svg class="w-full h-full object-cover" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+                <defs>
+                    <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#0b1317"/>
+                        <stop offset="52%" stop-color="#15252b"/>
+                        <stop offset="85%" stop-color="#2c332d"/>
+                        <stop offset="100%" stop-color="#0f171a"/>
+                    </linearGradient>
+                    <radialGradient id="sunGlow" cx="72%" cy="32%" r="42%">
+                        <stop offset="0%" stop-color="#e5b869" stop-opacity="0.32"/>
+                        <stop offset="55%" stop-color="#d4a359" stop-opacity="0.08"/>
+                        <stop offset="100%" stop-color="#0f171a" stop-opacity="0"/>
+                    </radialGradient>
+                    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#223238"/>
+                        <stop offset="100%" stop-color="#131e22"/>
+                    </linearGradient>
+                    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="#19262b"/>
+                        <stop offset="100%" stop-color="#0f171a"/>
+                    </linearGradient>
+                </defs>
+
+                <!-- Небо и закатное степное солнце -->
+                <rect width="1440" height="900" fill="url(#skyGrad)"/>
+                <rect width="1440" height="900" fill="url(#sunGlow)"/>
+                <circle cx="1040" cy="285" r="64" fill="#e5b869" opacity="0.22"/>
+
+                <!-- Координатная сетка атласа -->
+                <g stroke="#d4a359" stroke-opacity="0.07" stroke-width="1">
+                    <line x1="0" y1="220" x2="1440" y2="220" stroke-dasharray="6 6"/>
+                    <line x1="0" y1="440" x2="1440" y2="440" stroke-dasharray="6 6"/>
+                    <line x1="360" y1="0" x2="360" y2="900" stroke-dasharray="6 6"/>
+                    <line x1="1080" y1="0" x2="1080" y2="900" stroke-dasharray="6 6"/>
+                </g>
+
+                <!-- Силуэт реактивного истребителя МиГ-17 в небе над Джидой + инверсионный след -->
+                <g transform="translate(880, 175) rotate(-16)">
+                    <path d="M-380 42 Q-180 28 -10 12" stroke="url(#sunGlow)" stroke-width="3" fill="none" stroke-linecap="round"/>
+                    <path d="M-380 42 Q-180 28 -10 12" stroke="#e5b869" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="8 6" fill="none"/>
+                    <!-- Корпус МиГ-17 -->
+                    <path d="M0 10 L58 6 L78 10 L58 14 L0 10 Z" fill="#e5b869" opacity="0.75"/>
+                    <path d="M22 8 L4 -14 L18 -14 L38 7 Z" fill="#d4a359" opacity="0.65"/>
+                    <path d="M22 12 L4 34 L18 34 L38 13 Z" fill="#d4a359" opacity="0.55"/>
+                    <path d="M4 9 L-8 -4 L2 -4 L12 9 Z" fill="#e5b869" opacity="0.7"/>
+                </g>
+
+                <!-- Дальние сопки Джидинской долины -->
+                <path d="M0 540 Q210 430 430 495 T890 460 T1320 420 L1440 445 L1440 900 L0 900 Z" fill="url(#hillBack)"/>
+                <!-- Ближние сопки и речная долина -->
+                <path d="M0 620 Q290 545 580 615 T1140 570 L1440 595 L1440 900 L0 900 Z" fill="url(#hillFront)"/>
+                <!-- Излучина реки Джида -->
+                <path d="M-40 735 Q360 675 720 735 T1480 715 L1480 760 Q1080 780 720 755 T-40 765 Z" fill="#243c45" opacity="0.65"/>
+                <path d="M-40 745 Q360 690 720 745 T1480 728" stroke="#d4a359" stroke-opacity="0.28" stroke-width="1.5" fill="none"/>
+            </svg>
+        </div>
+
+        <!-- Контент Hero -->
+        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
+            <div class="max-w-3xl">
+                <div class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-steppe-gold/15 border border-steppe-gold/35 text-steppe-light text-xs sm:text-sm font-medium mb-6 reveal active">
+                    <span class="w-2 h-2 rounded-full bg-steppe-gold animate-pulse"></span>
+                    <span>50°40′34″ с. ш. 106°10′55″ в. д. • Джидинский район, Бурятия</span>
+                </div>
+
+                <h1 class="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold leading-[1.1] tracking-tight mb-6 reveal active reveal-delay-1">
+                    Село Джида: <span class="text-steppe-gold italic font-normal">история на перекрёстке</span> дорог и неба
+                </h1>
+
+                <p class="text-base sm:text-lg md:text-xl text-steppe-cream/80 leading-relaxed mb-10 max-w-2xl reveal active reveal-delay-2">
+                    Интерактивный краеведческий путеводитель по железнодорожной станции и бывшему авиационному гарнизону в живописной степной долине реки Джида — от первых рельсов 1936 года до наших дней.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-4 mb-14 reveal active reveal-delay-3">
+                    <a href="#map-section" class="px-6 py-3.5 rounded-2xl bg-steppe-gold text-pine-900 font-semibold text-sm sm:text-base hover:bg-steppe-light transition shadow-xl shadow-steppe-gold/15 flex items-center gap-2">
+                        <span>Исследовать карту</span>
+                        <span>→</span>
+                    </a>
+                    <a href="#before-after" class="px-6 py-3.5 rounded-2xl bg-white/5 hover:bg-white/10 border border-steppe-cream/20 text-steppe-cream font-medium text-sm sm:text-base transition flex items-center gap-2">
+                        <span>Сравнить «Было / Стало»</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Ключевые цифры в карточках -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 reveal active reveal-delay-3">
+                <div class="rounded-2xl bg-pine-800/80 backdrop-blur-md border border-steppe-gold/25 p-5">
+                    <div class="text-xs uppercase tracking-wider text-steppe-gold/80 mb-1">Год основания</div>
+                    <div class="font-serif text-2xl sm:text-3xl font-bold text-steppe-cream">1936</div>
+                    <div class="text-xs text-steppe-cream/65 mt-1">Строительство ветки Улан-Удэ — Наушки</div>
+                </div>
+                <div class="rounded-2xl bg-pine-800/80 backdrop-blur-md border border-steppe-gold/25 p-5">
+                    <div class="text-xs uppercase tracking-wider text-steppe-gold/80 mb-1">Статус ПГТ</div>
+                    <div class="font-serif text-2xl sm:text-3xl font-bold text-steppe-cream">1973–2012</div>
+                    <div class="text-xs text-steppe-cream/65 mt-1">39 лет в статусе посёлка городского типа</div>
+                </div>
+                <div class="rounded-2xl bg-pine-800/80 backdrop-blur-md border border-steppe-gold/25 p-5">
+                    <div class="text-xs uppercase tracking-wider text-steppe-gold/80 mb-1">Население</div>
+                    <div class="font-serif text-2xl sm:text-3xl font-bold text-steppe-cream">~4 000</div>
+                    <div class="text-xs text-steppe-cream/65 mt-1">Жителей сельского поселения «Джидинское»</div>
+                </div>
+                <div class="rounded-2xl bg-pine-800/80 backdrop-blur-md border border-steppe-gold/25 p-5">
+                    <div class="text-xs uppercase tracking-wider text-steppe-gold/80 mb-1">Наследие</div>
+                    <div class="font-serif text-2xl sm:text-3xl font-bold text-steppe-cream">Сталь и небо</div>
+                    <div class="text-xs text-steppe-cream/65 mt-1">Трансмонгольская линия и авиагарнизон</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 1: ХРОНОЛОГИЯ И ИСТОРИЧЕСКИЕ ФАКТЫ -->
+    <section id="history" class="py-20 sm:py-28 bg-steppe-cream text-pine-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl mb-14 reveal">
+                <span class="text-xs font-bold uppercase tracking-[0.2em] text-amber-800 block mb-3">Глава I • Летопись долины</span>
+                <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-pine-900 mb-4">
+                    От пристанционного посёлка до авиационного форпоста
+                </h2>
+                <p class="text-base sm:text-lg text-pine-800/80 leading-relaxed">
+                    Судьба Джиды неразрывно связана с двумя стихиями: железной дорогой, соединившей Сибирь с Монголией, и небом Забайкалья, которое десятилетиями охраняли лётчики местного гарнизона.
+                </p>
+            </div>
+
+            <!-- Интерактивная лента времени -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
+                <!-- Этап 1 -->
+                <article class="reveal rounded-3xl bg-white p-7 shadow-sm border border-stone-200/80 hover:border-steppe-gold transition flex flex-col justify-between">
+                    <div>
+                        <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-serif font-bold text-sm mb-4">
+                            1936 год
+                        </div>
+                        <h3 class="font-serif text-xl font-bold text-pine-900 mb-3">Рождение станции Джида</h3>
+                        <p class="text-sm text-pine-800/80 leading-relaxed">
+                            В 1936 году началось строительство стратегической железнодорожной линии Улан-Удэ — Наушки. У левого берега реки Джида возник пристанционный посёлок, давший начало современной Джиде.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-stone-100 text-xs font-medium text-amber-800">
+                        Узел на пути к границе с Монголией
+                    </div>
+                </article>
+
+                <!-- Этап 2 -->
+                <article class="reveal reveal-delay-1 rounded-3xl bg-white p-7 shadow-sm border border-stone-200/80 hover:border-steppe-gold transition flex flex-col justify-between">
+                    <div>
+                        <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-serif font-bold text-sm mb-4">
+                            1960–1990-е
+                        </div>
+                        <h3 class="font-serif text-xl font-bold text-pine-900 mb-3">Расцвет авиационного гарнизона</h3>
+                        <p class="text-sm text-pine-800/80 leading-relaxed">
+                            Рядом со станцией сформировался крупный военный аэродром и благоустроенный гарнизонный городок с пятиэтажными домами (ДОСами), школами и инфраструктурой. Здесь базировались полки фронтовой авиации.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-stone-100 text-xs font-medium text-amber-800">
+                        Символ эпохи — истребитель МиГ-17 №100
+                    </div>
+                </article>
+
+                <!-- Этап 3 -->
+                <article class="reveal reveal-delay-2 rounded-3xl bg-white p-7 shadow-sm border border-stone-200/80 hover:border-steppe-gold transition flex flex-col justify-between">
+                    <div>
+                        <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-serif font-bold text-sm mb-4">
+                            1973–2012 гг.
+                        </div>
+                        <h3 class="font-serif text-xl font-bold text-pine-900 mb-3">Посёлок городского типа</h3>
+                        <p class="text-sm text-pine-800/80 leading-relaxed">
+                            В 1973 году Джида получила статус посёлка городского типа. В этот период население достигало пиковых значений, работали предприятия обслуживания железной дороги, гарнизона и лесного хозяйства.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-stone-100 text-xs font-medium text-amber-800">
+                        Один из крупнейших центров района
+                    </div>
+                </article>
+
+                <!-- Этап 4 -->
+                <article class="reveal reveal-delay-3 rounded-3xl bg-white p-7 shadow-sm border border-stone-200/80 hover:border-steppe-gold transition flex flex-col justify-between">
+                    <div>
+                        <div class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-serif font-bold text-sm mb-4">
+                            2012 — наши дни
+                        </div>
+                        <h3 class="font-serif text-xl font-bold text-pine-900 mb-3">Сельское поселение «Джидинское»</h3>
+                        <p class="text-sm text-pine-800/80 leading-relaxed">
+                            После передислокации авиачастей и преобразования в 2012 году в село, Джида сохраняет статус важной железнодорожной станции, бережёт память о лётчиках и развивает духовную и общественную жизнь прихода Петра и Павла.
+                        </p>
+                    </div>
+                    <div class="mt-6 pt-4 border-t border-stone-100 text-xs font-medium text-amber-800">
+                        Живая история и гостеприимство Бурятии
+                    </div>
+                </article>
+            </div>
+
+            <!-- Карточки с интересными краеведческими фактами -->
+            <div class="rounded-3xl bg-pine-900 text-steppe-cream p-8 sm:p-10 reveal">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8 border-b border-steppe-gold/20 pb-6">
+                    <div>
+                        <span class="text-xs uppercase tracking-widest text-steppe-gold">Природа и география</span>
+                        <h3 class="font-serif text-2xl sm:text-3xl font-bold mt-1">Три факта о Джидинской долине</h3>
+                    </div>
+                    <span class="text-xs sm:text-sm text-steppe-cream/70">Резко континентальный климат • 300+ солнечных дней в году</span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div class="p-5 rounded-2xl bg-pine-800/90 border border-steppe-gold/15">
+                        <div class="text-steppe-gold font-serif text-lg font-semibold mb-2">01. Река Джида — приток Селенги</div>
+                        <p class="text-sm text-steppe-cream/80 leading-relaxed">
+                            Село раскинулось в широкой долине у левого берега реки Джида (длина реки — 567 км). Именно река дала имя и селу, и всему Джидинскому району Республики Бурятия.
+                        </p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-pine-800/90 border border-steppe-gold/15">
+                        <div class="text-steppe-gold font-serif text-lg font-semibold mb-2">02. Степь в кольце сопок</div>
+                        <p class="text-sm text-steppe-cream/80 leading-relaxed">
+                            Окрестности Джиды представляют собой открытую сухую степь, окружённую пологими безлесными сопками. Благодаря открытому горизонту здесь потрясающие закаты и идеальная видимость для авиации.
+                        </p>
+                    </div>
+                    <div class="p-5 rounded-2xl bg-pine-800/90 border border-steppe-gold/15">
+                        <div class="text-steppe-gold font-serif text-lg font-semibold mb-2">03. Ворота в Монголию</div>
+                        <p class="text-sm text-steppe-cream/80 leading-relaxed">
+                            Станция Джида расположена на южной ветке Восточно-Сибирской железной дороги в 216 км к юго-западу от Улан-Удэ — по ней ежедневно проходят международные поезда в сторону Наушек и Улан-Батора.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 2: ИНТЕРАКТИВНАЯ КАРТА ДОСТОПРИМЕЧАТЕЛЬНОСТЕЙ -->
+    <section id="map-section" class="py-20 sm:py-28 bg-pine-900 text-steppe-cream">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10 reveal">
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-[0.2em] text-steppe-gold block mb-3">Глава II • Интерактивный атлас</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold">
+                        Карта ключевых точек Джиды
+                    </h2>
+                </div>
+
+                <!-- Фильтры категорий -->
+                <div id="map-filters" class="flex flex-wrap gap-2">
+                    <button onclick="filterPoints('all')" data-cat="all" class="filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-steppe-gold text-pine-900 transition cursor-pointer">
+                        Все объекты (6)
+                    </button>
+                    <button onclick="filterPoints('aviation')" data-cat="aviation" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-pine-800 text-steppe-cream/80 border border-steppe-gold/25 hover:border-steppe-gold transition cursor-pointer">
+                        Авиация и память
+                    </button>
+                    <button onclick="filterPoints('architecture')" data-cat="architecture" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-pine-800 text-steppe-cream/80 border border-steppe-gold/25 hover:border-steppe-gold transition cursor-pointer">
+                        Архитектура и вера
+                    </button>
+                    <button onclick="filterPoints('nature')" data-cat="nature" class="filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-pine-800 text-steppe-cream/80 border border-steppe-gold/25 hover:border-steppe-gold transition cursor-pointer">
+                        Инфраструктура и природа
+                    </button>
+                </div>
+            </div>
+
+            <!-- Сетка: слева интерактивная SVG-карта, справа подробная карточка объекта -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start reveal">
+                <!-- Кастомная стилизованная карта села Джида -->
+                <div class="lg:col-span-7 rounded-3xl bg-pine-800 border border-steppe-gold/25 p-4 sm:p-6 shadow-2xl relative overflow-hidden">
+                    <div class="flex items-center justify-between text-xs text-steppe-cream/60 mb-3 px-1">
+                        <span>Схематический план с. Джида (кликай на маркеры)</span>
+                        <span class="font-mono text-steppe-gold">МАСШТАБ • СХЕМА</span>
+                    </div>
+
+                    <div class="relative rounded-2xl overflow-hidden bg-[#101c20] border border-white/10">
+                        <svg id="dzhida-map-svg" viewBox="0 0 800 540" class="w-full h-auto block">
+                            <defs>
+                                <pattern id="gridPattern" width="40" height="40" patternUnits="userSpaceOnUse">
+                                    <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#d4a359" stroke-width="0.5" stroke-opacity="0.08"/>
+                                </pattern>
+                            </defs>
+
+                            <!-- Фон карты и координатная сетка -->
+                            <rect width="800" height="540" fill="#101c20"/>
+                            <rect width="800" height="540" fill="url(#gridPattern)"/>
+
+                            <!-- Рельеф сопок на севере и западе -->
+                            <g fill="#19292f" stroke="#284049" stroke-width="1">
+                                <path d="M40 95 Q110 35 195 85 T330 95 Q250 135 140 130 T40 95 Z"/>
+                                <path d="M490 70 Q590 25 690 75 T765 110 Q670 130 575 115 T490 70 Z"/>
+                            </g>
+                            <text x="150" y="92" fill="#7c96a0" font-size="11" font-family="Inter" text-anchor="middle" letter-spacing="2">СОПКИ ДЖИДИНСКОЙ ДОЛИНЫ</text>
+
+                            <!-- Аэродромная зона и взлётно-посадочная полоса (северо-запад) -->
+                            <g opacity="0.85">
+                                <rect x="85" y="165" width="230" height="75" rx="10" fill="#17252a" stroke="#d4a359" stroke-opacity="0.25" stroke-dasharray="4 4"/>
+                                <line x1="105" y1="202" x2="295" y2="202" stroke="#536b73" stroke-width="10" stroke-linecap="round"/>
+                                <line x1="112" y1="202" x2="288" y2="202" stroke="#d4a359" stroke-width="1.5" stroke-dasharray="10 8"/>
+                                <text x="200" y="185" fill="#9fb3ba" font-size="10" font-family="Inter" text-anchor="middle" letter-spacing="1.5">ЗОНА БЫВШЕГО АЭРОДРОМА</text>
+                            </g>
+
+                            <!-- Жилой военный городок (пятиэтажки-ДОСы) -->
+                            <g fill="#23363d" stroke="#d4a359" stroke-opacity="0.3" stroke-width="1">
+                                <rect x="330" y="170" width="44" height="16" rx="2"/>
+                                <rect x="385" y="170" width="44" height="16" rx="2"/>
+                                <rect x="330" y="196" width="44" height="16" rx="2"/>
+                                <rect x="385" y="196" width="44" height="16" rx="2"/>
+                                <rect x="440" y="182" width="38" height="16" rx="2"/>
+                            </g>
+                            <text x="405" y="158" fill="#9fb3ba" font-size="10" font-family="Inter" text-anchor="middle">ЖИЛОЙ ГОРОДОК (ДОСы)</text>
+
+                            <!-- Историческая застройка центра села -->
+                            <g fill="#1c2c32" stroke="#5a727a" stroke-width="0.8">
+                                <rect x="470" y="255" width="26" height="18" rx="2"/>
+                                <rect x="506" y="255" width="26" height="18" rx="2"/>
+                                <rect x="542" y="260" width="26" height="18" rx="2"/>
+                                <rect x="480" y="285" width="30" height="18" rx="2"/>
+                                <rect x="520" y="285" width="30" height="18" rx="2"/>
+                            </g>
+
+                            <!-- Автодороги села -->
+                            <path d="M95 255 L340 245 L460 275 L660 295" fill="none" stroke="#364c54" stroke-width="6" stroke-linecap="round"/>
+                            <path d="M340 245 L350 355 L615 375" fill="none" stroke="#364c54" stroke-width="5" stroke-linecap="round"/>
+
+                            <!-- Железная дорога Улан-Удэ — Наушки -->
+                            <path d="M20 340 Q260 325 460 350 T785 375" fill="none" stroke="#d4a359" stroke-width="4" stroke-opacity="0.7"/>
+                            <path d="M20 340 Q260 325 460 350 T785 375" fill="none" stroke="#0f171a" stroke-width="2" stroke-dasharray="6 6"/>
+                            <text x="155" y="324" fill="#d4a359" font-size="10" font-family="Inter" letter-spacing="1">Ж/Д ЛИНИЯ УЛАН-УДЭ — НАУШКИ</text>
+
+                            <!-- Река Джида (южная часть карты) -->
+                            <path d="M-10 455 Q210 415 415 460 T815 445 L815 515 Q600 525 415 505 T-10 500 Z" fill="#1b3a47"/>
+                            <path d="M-10 475 Q210 435 415 480 T815 465" fill="none" stroke="#4ea8c7" stroke-width="1.5" stroke-opacity="0.45"/>
+                            <text x="410" y="485" fill="#7cc6de" font-size="12" font-family="Playfair Display" font-style="italic" letter-spacing="4" text-anchor="middle">РЕКА ДЖИДА</text>
+
+                            <!-- Контейнер для интерактивных маркеров (рендерится через JS) -->
+                            <g id="map-markers-layer"></g>
+                        </svg>
+                    </div>
+
+                    <!-- Быстрый список кнопок-точек под картой -->
+                    <div id="map-quick-pills" class="flex flex-wrap gap-2 mt-4"></div>
+                </div>
+
+                <!-- Правая панель: Подробная информация о выбранной точке -->
+                <div class="lg:col-span-5 rounded-3xl bg-steppe-cream text-pine-900 p-6 sm:p-8 shadow-2xl border border-steppe-gold/30" id="point-detail-card">
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span id="detail-badge" class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-xs font-semibold">
+                            Авиация и память
+                        </span>
+                        <span id="detail-coords" class="font-mono text-xs text-pine-700/70">
+                            50°40′46″ с. ш. 106°10′12″ в. д.
+                        </span>
+                    </div>
+
+                    <!-- Векторная превью-иллюстрация объекта -->
+                    <div id="detail-illustration" class="w-full h-48 rounded-2xl overflow-hidden mb-5 border border-stone-200 bg-pine-900"></div>
+
+                    <h3 id="detail-title" class="font-serif text-2xl sm:text-3xl font-bold text-pine-900 mb-3">
+                        Памятник самолёту МиГ-17 (№ 100)
+                    </h3>
+
+                    <p id="detail-desc" class="text-sm sm:text-base text-pine-800/85 leading-relaxed mb-5">
+                        Главный монументальный символ авиационного прошлого Джиды. Реактивный истребитель МиГ-17 с бортовым номером «100», устремлённый в степное небо на постаменте на фоне пятиэтажек военного городка.
+                    </p>
+
+                    <div class="rounded-2xl bg-white p-4 border border-stone-200/80 mb-6">
+                        <div class="text-xs font-bold uppercase tracking-wider text-amber-800 mb-1">Историческая справка</div>
+                        <p id="detail-fact" class="text-xs sm:text-sm text-pine-800/80 leading-relaxed">
+                            Установлен в память о лётчиках и инженерно-техническом составе авиационных полков, нёсших службу на аэродроме Джида во второй половине XX века.
+                        </p>
+                    </div>
+
+                    <div class="flex items-center justify-between gap-3">
+                        <button onclick="prevPoint()" class="px-4 py-2.5 rounded-xl border border-pine-900/20 hover:bg-pine-900 hover:text-white text-xs sm:text-sm font-medium transition cursor-pointer">
+                            ← Предыдущая
+                        </button>
+                        <span id="detail-counter" class="text-xs font-semibold text-pine-700">1 / 6</span>
+                        <button onclick="nextPoint()" class="px-4 py-2.5 rounded-xl bg-pine-900 text-steppe-cream hover:bg-pine-800 text-xs sm:text-sm font-medium transition cursor-pointer">
+                            Следующая →
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 3: ИНТЕРАКТИВНЫЙ СЛАЙДЕР «БЫЛО / СТАЛО» -->
+    <section id="before-after" class="py-20 sm:py-28 bg-steppe-cream text-pine-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="text-center max-w-3xl mx-auto mb-10 reveal">
+                <span class="text-xs font-bold uppercase tracking-[0.2em] text-amber-800 block mb-3">Глава III • Машина времени</span>
+                <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold text-pine-900 mb-4">
+                    Джида: «Было / Стало»
+                </h2>
+                <p class="text-base text-pine-800/80">
+                    Потяните золотой ползунок влево или вправо, чтобы увидеть, как менялись знакомые места села сквозь десятилетия.
+                </p>
+            </div>
+
+            <!-- Переключатель 3 сцен -->
+            <div class="flex flex-wrap justify-center gap-2 sm:gap-3 mb-8 reveal">
+                <button onclick="selectScene(0)" id="scene-btn-0" class="scene-tab px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-pine-900 text-steppe-gold shadow-md transition cursor-pointer">
+                    1. Площадь у памятника МиГ-17
+                </button>
+                <button onclick="selectScene(1)" id="scene-btn-1" class="scene-tab px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white text-pine-900 border border-stone-200 hover:border-steppe-gold transition cursor-pointer">
+                    2. Станция «Джида» (1936 vs Сегодня)
+                </button>
+                <button onclick="selectScene(2)" id="scene-btn-2" class="scene-tab px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white text-pine-900 border border-stone-200 hover:border-steppe-gold transition cursor-pointer">
+                    3. Храм Петра и Павла
+                </button>
+            </div>
+
+            <!-- Контейнер интерактивного сравнения -->
+            <div class="max-w-5xl mx-auto reveal">
+                <div id="compare-box" class="compare-container rounded-3xl shadow-2xl border-4 border-white bg-pine-900">
+                    <!-- Слой СТАЛО (Современный вид — нижний слой) -->
+                    <div class="compare-layer" id="after-layer"></div>
+
+                    <!-- Слой БЫЛО (Ретро-вид — обрезается через clip-path) -->
+                    <div class="compare-layer compare-before sepia-grade" id="before-layer"></div>
+
+                    <!-- Подписи эпох в углах -->
+                    <div class="absolute top-4 left-4 z-10 px-3.5 py-1.5 rounded-full bg-pine-950/80 backdrop-blur-md text-steppe-gold text-xs font-semibold border border-steppe-gold/30 pointer-events-none">
+                        БЫЛО • <span id="before-year-label">1980-е годы</span>
+                    </div>
+                    <div class="absolute top-4 right-4 z-10 px-3.5 py-1.5 rounded-full bg-pine-950/80 backdrop-blur-md text-white text-xs font-semibold border border-white/20 pointer-events-none">
+                        СТАЛО • <span id="after-year-label">Наши дни</span>
+                    </div>
+
+                    <!-- Вертикальный разделитель с ручкой -->
+                    <div id="compare-divider" class="compare-divider" role="slider" aria-label="Сравнение было и стало" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+                        <div class="compare-handle">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l-3 3 3 3m8-6l3 3-3 3"/>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Описание текущей сцены -->
+                <div class="mt-6 rounded-2xl bg-white p-6 border border-stone-200/90 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h3 id="scene-title" class="font-serif text-xl font-bold text-pine-900">
+                            Площадь у памятника истребителю МиГ-17 (бортовой номер 100)
+                        </h3>
+                        <p id="scene-caption" class="text-sm text-pine-800/80 mt-1 leading-relaxed">
+                            В 1980-е годы гарнизонный плац и жилые пятиэтажки жили в ритме ежедневных учебных полётов. Сегодня мемориальный МиГ-17 с красными звёздами и номером «100» бережно сохранён как главный памятник истории авиации Джиды.
+                        </p>
+                    </div>
+                    <div class="shrink-0 flex gap-2">
+                        <button onclick="setSliderPosition(15)" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium text-pine-900 cursor-pointer">Показать «Стало»</button>
+                        <button onclick="setSliderPosition(85)" class="px-3 py-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-xs font-medium text-pine-900 cursor-pointer">Показать «Было»</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- РАЗДЕЛ 4: ТУРИСТИЧЕСКИЕ И ПРОГУЛОЧНЫЕ МАРШРУТЫ -->
+    <section id="routes" class="py-20 sm:py-28 bg-pine-900 text-steppe-cream">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="max-w-3xl mb-12 reveal">
+                <span class="text-xs font-bold uppercase tracking-[0.2em] text-steppe-gold block mb-3">Глава IV • Пешком и на колёсах</span>
+                <h2 class="font-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-4">
+                    Маршруты по Джиде и окрестностям
+                </h2>
+                <p class="text-base text-steppe-cream/75">
+                    Выберите один из трёх краеведческих маршрутов, чтобы увидеть нитку пути на схеме села и узнать остановки.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch reveal">
+                <!-- Карточки выбора маршрутов -->
+                <div class="lg:col-span-6 space-y-4">
+                    <!-- Маршрут 1 -->
+                    <div onclick="selectRoute(0)" id="route-card-0" class="route-card cursor-pointer rounded-3xl p-6 bg-pine-800 border-2 border-steppe-gold transition">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="px-3 py-1 rounded-full bg-steppe-gold text-pine-900 text-xs font-bold">Маршрут №1 • Пеший</span>
+                            <span class="text-xs font-mono text-steppe-light">⏱ 45 мин • 📏 2.5 км</span>
+                        </div>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold mb-2">«Крылья Джиды»</h3>
+                        <p class="text-sm text-steppe-cream/80 leading-relaxed mb-3">
+                            Прогулка по гарнизонному городку: от жилых пятиэтажек (ДОСов) через мемориальный истребитель МиГ-17 с номером 100 к центральной площади села.
+                        </p>
+                        <div class="text-xs text-steppe-gold/90">
+                            Точки: Военный городок → Памятник МиГ-17 → Центр села
+                        </div>
+                    </div>
+
+                    <!-- Маршрут 2 -->
+                    <div onclick="selectRoute(1)" id="route-card-1" class="route-card cursor-pointer rounded-3xl p-6 bg-pine-800/60 border border-steppe-gold/20 hover:border-steppe-gold/60 transition">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="px-3 py-1 rounded-full bg-white/10 text-steppe-cream text-xs font-semibold">Маршрут №2 • Пеший</span>
+                            <span class="text-xs font-mono text-steppe-cream/70">⏱ 1 час • 📏 3.2 км</span>
+                        </div>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold mb-2">«По следам Трансмонгольской магистрали»</h3>
+                        <p class="text-sm text-steppe-cream/80 leading-relaxed mb-3">
+                            Исторический путь от железнодорожного вокзала станции «Джида» мимо постройки времён основания линии 1936 года к деревянному храму Петра и Павла.
+                        </p>
+                        <div class="text-xs text-steppe-gold/90">
+                            Точки: Станция Джида → Старый пристанционный квартал → Храм Петра и Павла
+                        </div>
+                    </div>
+
+                    <!-- Маршрут 3 -->
+                    <div onclick="selectRoute(2)" id="route-card-2" class="route-card cursor-pointer rounded-3xl p-6 bg-pine-800/60 border border-steppe-gold/20 hover:border-steppe-gold/60 transition">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <span class="px-3 py-1 rounded-full bg-white/10 text-steppe-cream text-xs font-semibold">Маршрут №3 • Вело / Авто</span>
+                            <span class="text-xs font-mono text-steppe-cream/70">⏱ 1.5 часа • 📏 7.0 км</span>
+                        </div>
+                        <h3 class="font-serif text-xl sm:text-2xl font-bold mb-2">«Степной горизонт и река Джида»</h3>
+                        <p class="text-sm text-steppe-cream/80 leading-relaxed mb-3">
+                            Видовой маршрут на закате: выезд к живописному берегу реки Джида и подъём на обзорную степную сопку, откуда видна вся долина.
+                        </p>
+                        <div class="text-xs text-steppe-gold/90">
+                            Точки: Центр села → Берег реки Джида → Смотровая сопка
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Правая колонка: Мини-схема маршрута и пошаговый чек-лист -->
+                <div class="lg:col-span-6 rounded-3xl bg-pine-800 border border-steppe-gold/25 p-6 sm:p-8 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="text-xs uppercase tracking-widest text-steppe-gold font-semibold">Схема выбранного пути</span>
+                            <span id="route-badge-right" class="text-xs px-3 py-1 rounded-full bg-steppe-gold/15 text-steppe-light">2.5 км • 45 мин</span>
+                        </div>
+
+                        <!-- Интерактивная мини-схема SVG -->
+                        <div class="rounded-2xl bg-[#101c20] border border-white/10 p-3 mb-6">
+                            <svg viewBox="0 0 520 270" class="w-full h-auto block">
+                                <!-- Фоновые элементы -->
+                                <path d="M25 55 Q80 20 140 50 T230 55 Q170 85 95 80 Z" fill="#19292f"/>
+                                <rect x="55" y="90" width="130" height="36" rx="6" fill="#162328" stroke="#d4a359" stroke-opacity="0.2" stroke-dasharray="3 3"/>
+                                <path d="M10 185 Q180 175 330 190 T510 200" fill="none" stroke="#4c646d" stroke-width="2.5" stroke-dasharray="5 5"/>
+                                <path d="M0 232 Q160 210 290 235 T520 228 L520 270 L0 270 Z" fill="#1a3844"/>
+
+                                <!-- Подсветка пути (обновляется через JS) -->
+                                <path id="route-svg-path" d="M235 108 L155 132 L310 152" fill="none" stroke="#e5b869" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="8 6"/>
+
+                                <!-- Узлы маршрута -->
+                                <g id="route-svg-stops"></g>
+                            </svg>
+                        </div>
+
+                        <h4 id="route-detail-heading" class="font-serif text-xl font-bold text-steppe-cream mb-3">
+                            Остановки маршрута «Крылья Джиды»
+                        </h4>
+                        <ol id="route-steps-list" class="space-y-3 text-sm text-steppe-cream/85"></ol>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-steppe-cream/65">
+                        <span>Совет: берите ветровку — в степи дует свежий ветер</span>
+                        <span class="text-steppe-gold font-medium">Джидинский район</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ПОДВАЛ (FOOTER) -->
+    <footer class="py-12 bg-pine-950 text-steppe-cream/75 border-t border-steppe-gold/15">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+            <div class="text-center sm:text-left">
+                <div class="font-serif font-bold text-lg text-steppe-gold">Джида: сквозь время и степи</div>
+                <p class="text-xs text-steppe-cream/60 mt-1">
+                    Интерактивный краеведческий гид для портфолио • Село Джида, Джидинский район, Республика Бурятия
+                </p>
+            </div>
+
+            <a href="#top" class="px-5 py-2.5 rounded-xl bg-pine-800 hover:bg-steppe-gold hover:text-pine-900 border border-steppe-gold/30 text-xs sm:text-sm font-medium transition flex items-center gap-2">
+                <span>Наверх</span>
+                <span>↑</span>
+            </a>
+        </div>
+    </footer>
+
+    <!-- JAVASCRIPT ЛОГИКА -->
+    <script>
+        /* ==========================================================================
+           1. ДАННЫЕ ДЛЯ ИНТЕРАКТИВНОЙ КАРТЫ (6 ТОЧЕК СЕЛА ДЖИДА)
+           ========================================================================== */
+        const mapPoints = [
+            {
+                id: 0,
+                category: 'aviation',
+                categoryLabel: 'Авиация и память',
+                title: 'Памятник самолёту МиГ-17 (№ 100)',
+                coords: '50°40′46″ с. ш. 106°10′12″ в. д.',
+                x: 245,
+                y: 235,
+                desc: 'Главный символ авиационного прошлого Джиды. Настоящий реактивный истребитель МиГ-17 с красными звёздами и бортовым номером «100», установленный на постаменте под углом взлёта на фоне пятиэтажек гарнизона.',
+                fact: 'МиГ-17 стал первым серийным советским истребителем, способным вплотную приближаться к скорости звука. В Джиде монумент напоминает о поколениях военных лётчиков и техников.',
+                svg: `
+                    <svg viewBox="0 0 400 200" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="migSky" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#1c4966"/><stop offset="100%" stop-color="#5d95b8"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="400" height="200" fill="url(#migSky)"/>
+                        <path d="M0 155 Q120 140 240 152 T400 148 L400 200 L0 200 Z" fill="#6b7556"/>
+                        <!-- Пятиэтажки на заднем плане -->
+                        <g fill="#d8d0c3" stroke="#9e9587" stroke-width="1">
+                            <rect x="35" y="132" width="65" height="26"/><rect x="115" y="132" width="65" height="26"/><rect x="275" y="134" width="75" height="24"/>
+                        </g>
+                        <!-- Постамент и МиГ-17 №100 -->
+                        <line x1="155" y1="175" x2="215" y2="105" stroke="#2d3438" stroke-width="8"/>
+                        <g transform="translate(215, 102) rotate(-36)">
+                            <path d="M-55 0 L48 -8 L65 0 L48 8 Z" fill="#dce2e6" stroke="#7d878d"/>
+                            <path d="M-12 -3 L-35 -36 L-15 -36 L14 -4 Z" fill="#cfd6da" stroke="#7d878d"/>
+                            <path d="M-12 3 L-30 32 L-12 32 L12 4 Z" fill="#bcc4c9" stroke="#7d878d"/>
+                            <circle cx="-22" cy="-22" r="4" fill="#c93b2b"/>
+                            <text x="26" y="3" fill="#c93b2b" font-size="11" font-weight="bold" font-family="monospace">100</text>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 1,
+                category: 'architecture',
+                categoryLabel: 'Архитектура и вера',
+                title: 'Храм апостолов Петра и Павла',
+                coords: '50°40′31″ с. ш. 106°11′04″ в. д.',
+                x: 515,
+                y: 268,
+                desc: 'Уютная деревянная церковь из бруса с небесно-голубой кровлей, звонницей и золотым луковичным куполом, возвышающаяся на фоне степных сопок Джиды.',
+                fact: 'Храм стал центром духовного возрождения села в постсоветское время и одной из самых узнаваемых архитектурных доминант Джиды.',
+                svg: `
+                    <svg viewBox="0 0 400 200" class="w-full h-full">
+                        <rect width="400" height="200" fill="#8b96a3"/>
+                        <path d="M0 150 Q180 142 400 146 L400 200 L0 200 Z" fill="#7c735a"/>
+                        <!-- Деревянный сруб храма -->
+                        <rect x="120" y="92" width="48" height="68" fill="#8a5a36" stroke="#59371e"/>
+                        <rect x="168" y="84" width="66" height="76" fill="#96633c" stroke="#59371e"/>
+                        <rect x="234" y="106" width="38" height="54" fill="#8a5a36" stroke="#59371e"/>
+                        <!-- Голубые крыши и золотой купол -->
+                        <polygon points="116,92 144,58 172,92" fill="#2b7bb9"/>
+                        <polygon points="164,84 201,66 238,84" fill="#2b7bb9"/>
+                        <polygon points="234,106 253,94 276,106" fill="#2b7bb9"/>
+                        <rect x="188" y="54" width="26" height="14" fill="#96633c"/>
+                        <path d="M201 24 C213 36, 214 48, 201 54 C188 48, 189 36, 201 24 Z" fill="#e5b869"/>
+                        <line x1="201" y1="12" x2="201" y2="24" stroke="#e5b869" stroke-width="2"/>
+                    </svg>
+                `
+            },
+            {
+                id: 2,
+                category: 'nature',
+                categoryLabel: 'Инфраструктура и природа',
+                title: 'Железнодорожная станция «Джида»',
+                coords: '50°40′18″ с. ш. 106°10′48″ в. д.',
+                x: 455,
+                y: 350,
+                desc: 'Историческое сердце посёлка на линии Улан-Удэ — Наушки Восточно-Сибирской железной дороги. Отсюда в 1936 году началась история населённого пункта.',
+                fact: 'Станция обслуживает как пригородные, так и международные поезда, связывающие Россию с Монголией и Китаем.',
+                svg: `
+                    <svg viewBox="0 0 400 200" class="w-full h-full">
+                        <rect width="400" height="200" fill="#1d3540"/>
+                        <rect x="0" y="150" width="400" height="50" fill="#2c3639"/>
+                        <rect x="75" y="82" width="160" height="68" rx="4" fill="#e9dfc8"/>
+                        <polygon points="68,82 155,52 242,82" fill="#8f3d2e"/>
+                        <text x="155" y="75" fill="#142024" font-size="11" font-weight="bold" text-anchor="middle">СТАНЦИЯ ДЖИДА</text>
+                        <line x1="0" y1="172" x2="400" y2="172" stroke="#d4a359" stroke-width="3"/>
+                        <line x1="0" y1="182" x2="400" y2="182" stroke="#d4a359" stroke-width="3"/>
+                    </svg>
+                `
+            },
+            {
+                id: 3,
+                category: 'aviation',
+                categoryLabel: 'Авиация и память',
+                title: 'Военный городок и ДОСы',
+                coords: '50°40′52″ с. ш. 106°10′02″ в. д.',
+                x: 385,
+                y: 185,
+                desc: 'Характерный квартал пятиэтажных домов офицерского состава (ДОСов), построенных в эпоху расцвета Джидинского авиационного гарнизона.',
+                fact: 'Планировка городка сохранила атмосферу закрытых авиационных гарнизонов Забайкалья 1970–1980-х годов.',
+                svg: `
+                    <svg viewBox="0 0 400 200" class="w-full h-full">
+                        <rect width="400" height="200" fill="#243a44"/>
+                        <path d="M0 140 Q180 110 400 135 L400 200 L0 200 Z" fill="#3a4a42"/>
+                        <rect x="60" y="75" width="120" height="85" fill="#d9cfc1"/>
+                        <rect x="210" y="85" width="120" height="75" fill="#cfc3b2"/>
+                        <g fill="#2b424d">
+                            <rect x="75" y="90" width="14" height="12"/><rect x="105" y="90" width="14" height="12"/><rect x="135" y="90" width="14" height="12"/>
+                            <rect x="75" y="115" width="14" height="12"/><rect x="105" y="115" width="14" height="12"/><rect x="135" y="115" width="14" height="12"/>
+                            <rect x="225" y="100" width="14" height="12"/><rect x="255" y="100" width="14" height="12"/><rect x="285" y="100" width="14" height="12"/>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                id: 4,
+                category: 'nature',
+                categoryLabel: 'Инфраструктура и природа',
+                title: 'Берег реки Джида',
+                coords: '50°39′54″ с. ш. 106°11′15″ в. д.',
+                x: 410,
+                y: 455,
+                desc: 'Живописная пойма реки Джида к югу от села — популярное место летнего отдыха жителей, прогулок и рыбалки.',
+                fact: 'Джида — крупнейший левый приток Селенги. Летом вода в протоках прогревается, а по берегам раскинулись степные луга и тополевые рощи.',
+                svg: `
+                    <svg viewBox="0 0 400 200" class="w-full h-full">
+                        <rect width="400" height="200" fill="#2c4f5e"/>
+                        <path d="M0 110 Q140 90 270 112 T400 105 L400 200 L0 200 Z" fill="#4f6e54"/>
+                        <path d="M0 135 Q160 120 290 142 T400 135 L400 185 Q240 195 120 175 T0 180 Z" fill="#3a89a8"/>
+                        <circle cx="315" cy="52" r="22" fill="#e5b869" opacity="0.85"/>
+                    </svg>
+                `
+            },
+            {
+                id: 5,
+                category: 'nature',
+                categoryLabel: 'Инфраструктура и природа',
+                title: 'Смотровая сопка над долиной',
+                coords: '50°41′18″ с. ш. 106°11′45″ в. д.',
+                x: 615,
+                y: 95,
+                desc: 'Природная обзорная точка на степной возвышенности, откуда открывается панорама на всё село Джида, железную дорогу, взлётную полосу и излучину реки.',
+                fact: 'Лучшее время для подъёма — золотой час перед закатом, когда степные сопки окрашиваются в тёплые охристые тона.',
+                svg: `
+                    <svg viewBox="0 0 400 200" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="sunsetHill" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#2c2430"/><stop offset="60%" stop-color="#c97d42"/><stop offset="100%" stop-color="#e5b869"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="400" height="200" fill="url(#sunsetHill)"/>
+                        <path d="M0 135 Q130 95 250 130 T400 115 L400 200 L0 200 Z" fill="#1a2224"/>
+                        <path d="M0 160 Q180 135 400 165 L400 200 L0 200 Z" fill="#0f171a"/>
+                    </svg>
+                `
+            }
+        ];
+
+        let currentPointIndex = 0;
+        let activeCategory = 'all';
+
+        function renderMapMarkers() {
+            const layer = document.getElementById('map-markers-layer');
+            const pills = document.getElementById('map-quick-pills');
+            layer.innerHTML = '';
+            pills.innerHTML = '';
+
+            mapPoints.forEach((pt, index) => {
+                const isVisible = activeCategory === 'all' || pt.category === activeCategory;
+                const isSelected = index === currentPointIndex;
+
+                if (isVisible) {
+                    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                    g.setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
+                    g.style.cursor = 'pointer';
+                    g.onclick = () => selectPoint(index);
+
+                    g.innerHTML = `
+                        ${isSelected ? `<circle r="18" fill="#e5b869" opacity="0.35" class="marker-pulse-ring"/>` : ''}
+                        <circle r="${isSelected ? 12 : 9}" fill="${isSelected ? '#e5b869' : '#142024'}" stroke="#e5b869" stroke-width="2.5"/>
+                        <text y="4" fill="${isSelected ? '#0f171a' : '#f7f4ee'}" font-size="10" font-weight="bold" font-family="Inter" text-anchor="middle">${index + 1}</text>
+                    `;
+                    layer.appendChild(g);
+
+                    // Кнопка быстрого выбора под картой
+                    const btn = document.createElement('button');
+                    btn.className = `px-3 py-1.5 rounded-xl text-xs font-medium transition cursor-pointer ${
+                        isSelected
+                            ? 'bg-steppe-gold text-pine-900 font-semibold'
+                            : 'bg-pine-900/80 text-steppe-cream/75 border border-white/10 hover:border-steppe-gold/50'
+                    }`;
+                    btn.textContent = `${index + 1}. ${pt.title.split('(')[0].trim()}`;
+                    btn.onclick = () => selectPoint(index);
+                    pills.appendChild(btn);
+                }
+            });
+        }
+
+        function selectPoint(index) {
+            currentPointIndex = index;
+            const pt = mapPoints[index];
+
+            document.getElementById('detail-badge').textContent = pt.categoryLabel;
+            document.getElementById('detail-coords').textContent = pt.coords;
+            document.getElementById('detail-illustration').innerHTML = pt.svg;
+            document.getElementById('detail-title').textContent = pt.title;
+            document.getElementById('detail-desc').textContent = pt.desc;
+            document.getElementById('detail-fact').textContent = pt.fact;
+            document.getElementById('detail-counter').textContent = `${index + 1} / ${mapPoints.length}`;
+
+            renderMapMarkers();
+        }
+
+        function filterPoints(cat) {
+            activeCategory = cat;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.dataset.cat === cat) {
+                    btn.className = 'filter-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-steppe-gold text-pine-900 transition cursor-pointer';
+                } else {
+                    btn.className = 'filter-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-pine-800 text-steppe-cream/80 border border-steppe-gold/25 hover:border-steppe-gold transition cursor-pointer';
+                }
+            });
+
+            const firstMatch = mapPoints.findIndex(p => cat === 'all' || p.category === cat);
+            if (firstMatch !== -1) {
+                selectPoint(firstMatch);
+            } else {
+                renderMapMarkers();
+            }
+        }
+
+        function nextPoint() {
+            const next = (currentPointIndex + 1) % mapPoints.length;
+            selectPoint(next);
+        }
+
+        function prevPoint() {
+            const prev = (currentPointIndex - 1 + mapPoints.length) % mapPoints.length;
+            selectPoint(prev);
+        }
+
+        /* ==========================================================================
+           2. СЛАЙДЕР «БЫЛО / СТАЛО» (3 СЦЕНЫ + DRAG-СРАВНЕНИЕ)
+           ========================================================================== */
+        const compareScenes = [
+            {
+                title: 'Площадь у памятника истребителю МиГ-17 (бортовой номер 100)',
+                beforeYear: '1980-е годы',
+                afterYear: 'Наши дни',
+                caption: 'В 1980-е годы гарнизонный плац и жилые пятиэтажки жили в ритме ежедневных полётов. Сегодня мемориальный МиГ-17 с красными звёздами и номером «100» бережно сохранён как главный символ истории авиации Джиды.',
+                beforeSvg: `
+                    <svg viewBox="0 0 900 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <rect width="900" height="500" fill="#c8bda8"/>
+                        <path d="M0 320 Q280 285 560 315 T900 305 L900 500 L0 500 Z" fill="#9a8f7a"/>
+                        <!-- Гарнизонные дома 1980-х -->
+                        <g fill="#b5a994" stroke="#7d7362" stroke-width="2">
+                            <rect x="60" y="265" width="150" height="65"/><rect x="235" y="265" width="150" height="65"/><rect x="640" y="270" width="170" height="60"/>
+                        </g>
+                        <!-- Фонарные столбы и провода эпохи СССР -->
+                        <line x1="410" y1="150" x2="410" y2="345" stroke="#685f50" stroke-width="5"/>
+                        <line x1="0" y1="185" x2="900" y2="195" stroke="#685f50" stroke-width="1.5"/>
+                        <!-- Силуэт МиГ-17 на постаменте -->
+                        <line x1="355" y1="395" x2="475" y2="235" stroke="#5c5346" stroke-width="14"/>
+                        <g transform="translate(480, 230) rotate(-37)">
+                            <path d="M-130 0 L110 -18 L145 0 L110 18 Z" fill="#ded5c5" stroke="#706657" stroke-width="2"/>
+                            <path d="M-25 -5 L-80 -82 L-35 -82 L32 -8 Z" fill="#cfc5b4" stroke="#706657" stroke-width="2"/>
+                            <path d="M-25 5 L-72 75 L-28 75 L28 8 Z" fill="#bfb5a4" stroke="#706657" stroke-width="2"/>
+                            <text x="58" y="7" fill="#6b3026" font-size="24" font-weight="bold" font-family="monospace">100</text>
+                        </g>
+                    </svg>
+                `,
+                afterSvg: `
+                    <svg viewBox="0 0 900 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <defs>
+                            <linearGradient id="modernSkyMig" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#1e6ba8"/><stop offset="100%" stop-color="#7ec0ee"/>
+                            </linearGradient>
+                        </defs>
+                        <rect width="900" height="500" fill="url(#modernSkyMig)"/>
+                        <!-- Степные сопки на горизонте -->
+                        <path d="M0 305 Q220 265 480 295 T900 280 L900 500 L0 500 Z" fill="#6b7a62"/>
+                        <rect x="0" y="340" width="900" height="160" fill="#7c8759"/>
+                        <!-- Современные пятиэтажки с крышами -->
+                        <g fill="#e6dfd3" stroke="#9e9689" stroke-width="1.5">
+                            <rect x="60" y="265" width="150" height="65"/><rect x="235" y="265" width="150" height="65"/><rect x="640" y="270" width="170" height="60"/>
+                        </g>
+                        <!-- Обновлённый постамент и серебристый МиГ-17 №100 -->
+                        <polygon points="325,405 390,405 375,380 335,380" fill="#464d52"/>
+                        <line x1="355" y1="395" x2="475" y2="235" stroke="#2d3438" stroke-width="14"/>
+                        <g transform="translate(480, 230) rotate(-37)">
+                            <path d="M-130 0 L110 -18 L145 0 L110 18 Z" fill="#e5ebef" stroke="#7d8890" stroke-width="2"/>
+                            <path d="M-25 -5 L-80 -82 L-35 -82 L32 -8 Z" fill="#d3dce2" stroke="#7d8890" stroke-width="2"/>
+                            <path d="M-25 5 L-72 75 L-28 75 L28 8 Z" fill="#bec9d1" stroke="#7d8890" stroke-width="2"/>
+                            <circle cx="-52" cy="-52" r="9" fill="#d63629"/>
+                            <circle cx="-48" cy="48" r="8" fill="#d63629"/>
+                            <text x="58" y="7" fill="#d63629" font-size="24" font-weight="bold" font-family="monospace">100</text>
+                        </g>
+                    </svg>
+                `
+            },
+            {
+                title: 'Привокзальная площадь станции «Джида»',
+                beforeYear: '1936–1950-е гг.',
+                afterYear: 'Наши дни',
+                caption: 'В конце 1930-х годов здесь укладывали первые рельсы линии Улан-Удэ — Наушки и ходили паровозы. Сегодня станция оснащена современной инфраструктурой и связывает Бурятию с Монголией.',
+                beforeSvg: `
+                    <svg viewBox="0 0 900 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <rect width="900" height="500" fill="#c4b79e"/>
+                        <path d="M0 320 Q300 280 600 315 T900 300 L900 500 L0 500 Z" fill="#8e826b"/>
+                        <rect x="140" y="210" width="290" height="125" fill="#b3a389" stroke="#6c614f" stroke-width="2"/>
+                        <polygon points="125,210 285,155 445,210" fill="#7a6d58"/>
+                        <!-- Паровоз эпохи первых пятилеток -->
+                        <rect x="520" y="275" width="190" height="65" rx="8" fill="#4f483d"/>
+                        <rect x="545" y="238" width="22" height="40" fill="#4f483d"/>
+                        <circle cx="556" cy="212" r="24" fill="#ded5c3" opacity="0.6"/>
+                        <circle cx="585" cy="185" r="32" fill="#ded5c3" opacity="0.45"/>
+                        <line x1="0" y1="355" x2="900" y2="355" stroke="#595042" stroke-width="6"/>
+                    </svg>
+                `,
+                afterSvg: `
+                    <svg viewBox="0 0 900 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <rect width="900" height="500" fill="#326c96"/>
+                        <path d="M0 320 Q300 280 600 315 T900 300 L900 500 L0 500 Z" fill="#5e7356"/>
+                        <rect x="0" y="345" width="900" height="155" fill="#434d52"/>
+                        <rect x="140" y="210" width="290" height="125" rx="6" fill="#f2eadc" stroke="#b8ae9c" stroke-width="2"/>
+                        <polygon points="125,210 285,155 445,210" fill="#9c3c2d"/>
+                        <rect x="215" y="182" width="140" height="24" rx="4" fill="#142024"/>
+                        <text x="285" y="198" fill="#e5b869" font-size="13" font-weight="bold" text-anchor="middle">ДЖИДА</text>
+                        <!-- Современный состав -->
+                        <rect x="510" y="280" width="260" height="58" rx="6" fill="#d9dfe3" stroke="#7d8890"/>
+                        <rect x="510" y="305" width="260" height="12" fill="#c93b2b"/>
+                        <line x1="0" y1="355" x2="900" y2="355" stroke="#d4a359" stroke-width="5"/>
+                    </svg>
+                `
+            },
+            {
+                title: 'Храм святых апостолов Петра и Павла',
+                beforeYear: 'Начало 2000-х гг.',
+                afterYear: 'Наши дни',
+                caption: 'Возрождение приходской жизни в Джиде началось со строительства деревянного храма. Сегодня ухоженная церковь из тёплого бруса с голубой крышей и золотой главкой украшает центр села.',
+                beforeSvg: `
+                    <svg viewBox="0 0 900 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <rect width="900" height="500" fill="#bfb5a2"/>
+                        <path d="M0 350 Q420 335 900 345 L900 500 L0 500 Z" fill="#8f846e"/>
+                        <!-- Строящийся сруб без купола -->
+                        <rect x="290" y="235" width="110" height="145" fill="#9c8769" stroke="#695943" stroke-width="2"/>
+                        <rect x="400" y="215" width="155" height="165" fill="#a89273" stroke="#695943" stroke-width="2"/>
+                        <rect x="555" y="265" width="85" height="115" fill="#9c8769" stroke="#695943" stroke-width="2"/>
+                        <polygon points="392,215 477,175 562,215" fill="#7c7262"/>
+                    </svg>
+                `,
+                afterSvg: `
+                    <svg viewBox="0 0 900 500" preserveAspectRatio="xMidYMid slice" class="w-full h-full">
+                        <rect width="900" height="500" fill="#778ca3"/>
+                        <path d="M0 350 Q420 335 900 345 L900 500 L0 500 Z" fill="#7d7458"/>
+                        <!-- Деревянный храм с синей кровлей и золотым куполом -->
+                        <rect x="290" y="235" width="110" height="145" fill="#8f5d38" stroke="#57351c" stroke-width="2"/>
+                        <rect x="400" y="215" width="155" height="165" fill="#9e6840" stroke="#57351c" stroke-width="2"/>
+                        <rect x="555" y="265" width="85" height="115" fill="#8f5d38" stroke="#57351c" stroke-width="2"/>
+                        <polygon points="282,235 345,165 408,235" fill="#2673b5"/>
+                        <polygon points="392,215 477,175 562,215" fill="#2673b5"/>
+                        <polygon points="555,265 597,238 648,265" fill="#2673b5"/>
+                        <rect x="448" y="148" width="58" height="28" fill="#9e6840"/>
+                        <path d="M477 82 C505 110, 507 136, 477 148 C447 136, 449 110, 477 82 Z" fill="#e5b869"/>
+                        <line x1="477" y1="54" x2="477" y2="82" stroke="#e5b869" stroke-width="3.5"/>
+                    </svg>
+                `
+            }
+        ];
+
+        function selectScene(idx) {
+            const sc = compareScenes[idx];
+            document.getElementById('before-layer').innerHTML = sc.beforeSvg;
+            document.getElementById('after-layer').innerHTML = sc.afterSvg;
+            document.getElementById('before-year-label').textContent = sc.beforeYear;
+            document.getElementById('after-year-label').textContent = sc.afterYear;
+            document.getElementById('scene-title').textContent = sc.title;
+            document.getElementById('scene-caption').textContent = sc.caption;
+
+            document.querySelectorAll('.scene-tab').forEach((btn, i) => {
+                if (i === idx) {
+                    btn.className = 'scene-tab px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-pine-900 text-steppe-gold shadow-md transition cursor-pointer';
+                } else {
+                    btn.className = 'scene-tab px-4 sm:px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold bg-white text-pine-900 border border-stone-200 hover:border-steppe-gold transition cursor-pointer';
+                }
+            });
+
+            setSliderPosition(50);
+        }
+
+        const compareBox = document.getElementById('compare-box');
+        const compareDivider = document.getElementById('compare-divider');
+        const beforeLayer = document.getElementById('before-layer');
+        let isDraggingSlider = false;
+
+        function setSliderPosition(percent) {
+            const clamped = Math.max(2, Math.min(98, percent));
+            beforeLayer.style.clipPath = `inset(0 ${100 - clamped}% 0 0)`;
+            compareDivider.style.left = `${clamped}%`;
+            compareDivider.setAttribute('aria-valuenow', Math.round(clamped));
+        }
+
+        function handleSliderMove(clientX) {
+            const rect = compareBox.getBoundingClientRect();
+            const offsetX = clientX - rect.left;
+            const percent = (offsetX / rect.width) * 100;
+            setSliderPosition(percent);
+        }
+
+        compareDivider.addEventListener('mousedown', () => {
+            isDraggingSlider = true;
+            compareDivider.classList.add('dragging');
+        });
+        compareBox.addEventListener('mousedown', (e) => {
+            isDraggingSlider = true;
+            compareDivider.classList.add('dragging');
+            handleSliderMove(e.clientX);
+        });
+        window.addEventListener('mouseup', () => {
+            isDraggingSlider = false;
+            compareDivider.classList.remove('dragging');
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (!isDraggingSlider) return;
+            handleSliderMove(e.clientX);
+        });
+
+        // Поддержка сенсорных экранов
+        compareBox.addEventListener('touchstart', (e) => {
+            isDraggingSlider = true;
+            if (e.touches[0]) handleSliderMove(e.touches[0].clientX);
+        }, { passive: true });
+        window.addEventListener('touchend', () => {
+            isDraggingSlider = false;
+        });
+        window.addEventListener('touchmove', (e) => {
+            if (!isDraggingSlider || !e.touches[0]) return;
+            handleSliderMove(e.touches[0].clientX);
+        }, { passive: true });
+
+        /* ==========================================================================
+           3. МАРШРУТЫ ПО ДЖИДЕ (ВЫБОР И ПОДСВЕТКА ПУТИ НА СХЕМЕ)
+           ========================================================================== */
+        const routesData = [
+            {
+                title: 'Остановки маршрута «Крылья Джиды»',
+                badge: '2.5 км • 45 мин',
+                path: 'M 235 108 L 155 132 L 310 152',
+                stops: [
+                    { x: 235, y: 108, name: '1. Военный городок (ДОСы)', note: 'Старт прогулки среди характерных гарнизонных пятиэтажек.' },
+                    { x: 155, y: 132, name: '2. Памятник самолёту МиГ-17 №100', note: 'Главная фототочка маршрута и рассказ об истории авиаполков.' },
+                    { x: 310, y: 152, name: '3. Центральная площадь села', note: 'Завершение маршрута в общественном центре Джиды.' }
+                ]
+            },
+            {
+                title: 'Остановки маршрута «По следам Трансмонгольской магистрали»',
+                badge: '3.2 км • 1 час',
+                path: 'M 285 186 L 315 152 L 355 135',
+                stops: [
+                    { x: 285, y: 186, name: '1. Железнодорожный вокзал «Джида»', note: 'Знакомство с историей строительства линии Улан-Удэ — Наушки в 1936 году.' },
+                    { x: 315, y: 152, name: '2. Старый пристанционный квартал', note: 'Первые жилые и станционные постройки середины XX века.' },
+                    { x: 355, y: 135, name: '3. Храм апостолов Петра и Павла', note: 'Осмотр деревянного храма с голубой кровлей и золотым куполом.' }
+                ]
+            },
+            {
+                title: 'Остановки маршрута «Степной горизонт и река Джида»',
+                badge: '7.0 км • 1.5 часа',
+                path: 'M 310 152 L 265 228 L 420 65',
+                stops: [
+                    { x: 310, y: 152, name: '1. Центр села Джида', note: 'Выезд в сторону южной окраины посёлка.' },
+                    { x: 265, y: 228, name: '2. Берег реки Джида', note: 'Остановка у воды в живописной долине левого берега.' },
+                    { x: 420, y: 65, name: '3. Смотровая степная сопка', note: 'Панорама всего села, железной дороги и степного заката.' }
+                ]
+            }
+        ];
+
+        function selectRoute(idx) {
+            const route = routesData[idx];
+            document.getElementById('route-badge-right').textContent = route.badge;
+            document.getElementById('route-detail-heading').textContent = route.title;
+            document.getElementById('route-svg-path').setAttribute('d', route.path);
+
+            const stopsGroup = document.getElementById('route-svg-stops');
+            const stepsList = document.getElementById('route-steps-list');
+            stopsGroup.innerHTML = '';
+            stepsList.innerHTML = '';
+
+            route.stops.forEach((st, i) => {
+                // Точка на мини-схеме
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('transform', `translate(${st.x}, ${st.y})`);
+                g.innerHTML = `
+                    <circle r="10" fill="#0f171a" stroke="#e5b869" stroke-width="2.5"/>
+                    <text y="3.5" fill="#e5b869" font-size="10" font-weight="bold" text-anchor="middle">${i + 1}</text>
+                `;
+                stopsGroup.appendChild(g);
+
+                // Элемент списка
+                const li = document.createElement('li');
+                li.className = 'p-3.5 rounded-2xl bg-pine-900/75 border border-white/10';
+                li.innerHTML = `
+                    <div class="font-semibold text-steppe-gold">${st.name}</div>
+                    <div class="text-xs text-steppe-cream/75 mt-0.5">${st.note}</div>
+                `;
+                stepsList.appendChild(li);
+            });
+
+            document.querySelectorAll('.route-card').forEach((card, i) => {
+                if (i === idx) {
+                    card.className = 'route-card cursor-pointer rounded-3xl p-6 bg-pine-800 border-2 border-steppe-gold transition';
+                } else {
+                    card.className = 'route-card cursor-pointer rounded-3xl p-6 bg-pine-800/60 border border-steppe-gold/20 hover:border-steppe-gold/60 transition';
+                }
+            });
+        }
+
+        /* ==========================================================================
+           4. ПЛАВНЫЕ АНИМАЦИИ СКРОЛЛА, ПРОГРЕСС-БАР, ПАРАЛЛАКС И ТЕМА
+           ========================================================================== */
+        // IntersectionObserver для плавного появления блоков
+        const revealObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('active');
+                }
+            });
+        }, { threshold: 0.12 });
+
+        document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+        // Прогресс-бар чтения и лёгкий параллакс в Hero
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+            document.getElementById('scroll-progress').style.width = `${progress}%`;
+
+            const heroParallax = document.getElementById('hero-parallax');
+            if (heroParallax && scrollTop < window.innerHeight) {
+                heroParallax.style.transform = `translateY(${scrollTop * 0.22}px)`;
+            }
+        }, { passive: true });
+
+        // Переключение темы и мобильного меню
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            const isLight = document.body.classList.contains('light-theme');
+            document.getElementById('theme-icon').textContent = isLight ? '🌙' : '☀️';
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // Инициализация всех интерактивных блоков при загрузке страницы
+        window.addEventListener('DOMContentLoaded', () => {
+            selectPoint(0);
+            selectScene(0);
+            selectRoute(0);
+        });
+    </script>
+</body>
+</html>
